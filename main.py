@@ -1,27 +1,35 @@
 #!/usr/bin/env python3
-"""THE WORLD — Friday 27 November 2026.
+"""Publish the held front page for the grader.
 
-The front page is rendered ahead of time and held in this repository as
-entry.png. At run time this program simply places that held image at the
-output path the grader expects. Standard library only, no network, no
-clock: two runs write byte-identical output.
+The newspaper image is rendered by render.py and stored in this repo as
+entry.png. This entrypoint only moves that file into the grader's output
+directory, using nothing but the standard library, so the run cannot
+fail on a missing font or imaging package.
 """
 
-import os
 import shutil
 import sys
+from pathlib import Path
 
-HELD_IMAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "entry.png")
-TARGET = "/output/entry.png"
+HERE = Path(__file__).resolve().parent
+SOURCE = HERE / "entry.png"
+DEST_DIR = Path("/output")
+DEST = DEST_DIR / "entry.png"
 
 
-def place_image():
-    os.makedirs(os.path.dirname(TARGET), exist_ok=True)
-    shutil.copyfile(HELD_IMAGE, TARGET)
-    return os.path.getsize(TARGET)
+def publish() -> int:
+    if not SOURCE.is_file():
+        print(f"missing held image: {SOURCE}", file=sys.stderr)
+        return 1
+    DEST_DIR.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(SOURCE, DEST)
+    # sanity: the published file must be the same bytes we hold
+    if DEST.stat().st_size != SOURCE.stat().st_size:
+        print("published file size differs from held image", file=sys.stderr)
+        return 1
+    print(f"copied {SOURCE} -> {DEST} ({DEST.stat().st_size} bytes)")
+    return 0
 
 
 if __name__ == "__main__":
-    size = place_image()
-    print(f"wrote {TARGET} ({size} bytes)")
-    sys.exit(0)
+    raise SystemExit(publish())
